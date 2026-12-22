@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from google import genai
@@ -11,6 +12,20 @@ load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 MODEL = "gemini-3.5-flash-lite"
+PROGRESS_FILE = "progress.json"
+
+
+def load_progress():
+    try:
+        with open(PROGRESS_FILE, "r") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def save_progress(progress):
+    with open(PROGRESS_FILE, "w") as f:
+        json.dump(progress, f)
 
 
 def read_pdf(file):
@@ -77,6 +92,7 @@ if st.button("Quiz banao"):
                 if key.startswith("ans_"):
                     del st.session_state[key]
             st.session_state["quiz"] = quiz
+            st.session_state["saved"] = False
 
 if "quiz" in st.session_state:
     questions = st.session_state["quiz"]
@@ -88,15 +104,26 @@ if "quiz" in st.session_state:
     if st.button("Submit"):
         score = 0
         weak = {}
+        progress = load_progress()
 
         for i, q in enumerate(questions):
             user_answer = st.session_state[f"ans_{i}"]
+            topic = q["topic"]
+            if topic not in progress:
+                progress[topic] = {"right": 0, "wrong": 0}
+
             if user_answer == q["answer"]:
                 score = score + 1
+                progress[topic]["right"] = progress[topic]["right"] + 1
             else:
-                weak[q["topic"]] = weak.get(q["topic"], 0) + 1
+                progress[topic]["wrong"] = progress[topic]["wrong"] + 1
+                weak[topic] = weak.get(topic, 0) + 1
                 st.error(f"Sawal {i + 1} galat. Sahi jawab: {q['answer']}")
                 st.info(q["explain"])
+
+        if not st.session_state.get("saved", False):
+            save_progress(progress)
+            st.session_state["saved"] = True
 
         st.subheader(f"Tumhara score: {score} / {len(questions)}")
 
@@ -106,3 +133,12 @@ if "quiz" in st.session_state:
             st.warning("Ye topics dobara padho:")
             for topic in weak:
                 st.write(f"- {topic} (galat: {weak[topic]})")
+
+progress = load_progress()
+if len(progress) > 0:
+    st.subheader("Tumhari progress")
+    data = {
+        "Sahi": {t: v["right"] for t, v in progress.items()},
+        "Galat": {t: v["wrong"] for t, v in progress.items()},
+    }
+    st.bar_chart(pd.DataFrame(data))
