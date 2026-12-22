@@ -5,11 +5,20 @@ import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from pypdf import PdfReader
 
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 MODEL = "gemini-3.5-flash-lite"
+
+
+def read_pdf(file):
+    reader = PdfReader(file)
+    text = ""
+    for page in reader.pages[:10]:
+        text = text + (page.extract_text() or "") + "\n"
+    return text
 
 
 def make_quiz(notes):
@@ -42,16 +51,25 @@ Notes:
 
 
 st.title("ShikshaLens")
-st.write("Apne notes paste karo, quiz khud ban jaayega.")
+st.write("Apne notes paste karo ya PDF upload karo, quiz khud ban jaayega.")
 
 notes = st.text_area("Apne notes yaha paste karo", height=200)
+uploaded = st.file_uploader("Ya PDF upload karo", type="pdf")
 
 if st.button("Quiz banao"):
-    if notes.strip() == "":
-        st.warning("Pehle notes paste karo.")
+    final_notes = notes
+
+    if final_notes.strip() == "" and uploaded is not None:
+        final_notes = read_pdf(uploaded)
+        if final_notes.strip() == "":
+            st.warning("Is PDF se text nahi nikla. Shayad ye scanned PDF hai.")
+
+    if final_notes.strip() == "":
+        st.warning("Pehle notes paste karo ya PDF upload karo.")
     else:
+        final_notes = final_notes[:8000]
         with st.spinner("Quiz ban raha hai..."):
-            quiz = make_quiz(notes)
+            quiz = make_quiz(final_notes)
         if quiz is None:
             st.error("AI abhi busy hai, thodi der baad try karo.")
         else:
