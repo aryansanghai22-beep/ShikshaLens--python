@@ -1,52 +1,90 @@
+import os
+import json
+import time
 import streamlit as st
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 
-st.title("ShikshaLens Quiz")
+load_dotenv()
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-questions = [
-    {
-        "topic": "Print aur Input",
-        "question": "Python mein screen par dikhane wala function?",
-        "options": ["input", "print", "int", "len"],
-        "answer": "print",
-        "explain": "print() screen par kuch dikhata hai. input() user se kuch leta hai.",
-    },
-    {
-        "topic": "List",
-        "question": "List ki counting kahan se shuru hoti hai?",
-        "options": ["0", "1", "2", "-1"],
-        "answer": "0",
-        "explain": "Python mein pehla item index 0 par hota hai, 1 par nahi.",
-    },
-    {
-        "topic": "Data types",
-        "question": "Text ko number mein badalne wala function?",
-        "options": ["str", "int", "print", "range"],
-        "answer": "int",
-        "explain": "int('5') text '5' ko number 5 bana deta hai. str() ulta karta hai.",
-    },
-]
+MODEL = "gemini-3.5-flash-lite"
 
-for i, q in enumerate(questions):
-    st.radio(q["question"], q["options"], index=None, key=f"q{i}")
 
-if st.button("Submit"):
-    score = 0
-    weak = {}
+def make_quiz(notes):
+    prompt = f"""
+Neeche diye notes se 5 MCQ sawal banao.
+Har sawal ke liye ye cheezein do:
+- topic: sawal kis bade concept ka hai. Poore quiz mein sirf 2-3 alag topic use karo, har sawal mein naya topic mat banao.
+- question: sawal (simple Hinglish mein)
+- options: exactly 4 options ki list. Sirf ek option sahi ho, baaki saaf galat ho.
+- answer: sahi option, options mein se bilkul wahi text
+- explain: sahi jawab kyun sahi hai (1 line)
 
-    for i, q in enumerate(questions):
-        user_answer = st.session_state[f"q{i}"]
-        if user_answer == q["answer"]:
-            score = score + 1
-        else:
-            weak[q["topic"]] = weak.get(q["topic"], 0) + 1
-            st.error(f"Sawal {i + 1} galat. Sahi jawab: {q['answer']}")
-            st.info(q["explain"])
+Sirf JSON list wapas do, aur kuch nahi.
 
-    st.subheader(f"Tumhara score: {score} / {len(questions)}")
+Notes:
+{notes}
+"""
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            print(f"Koshish {attempt + 1} fail hui: {e}")
+            time.sleep(10)
+    return None
 
-    if len(weak) == 0:
-        st.success("Shabaash! Koi weak topic nahi.")
+
+st.title("ShikshaLens")
+st.write("Apne notes paste karo, quiz khud ban jaayega.")
+
+notes = st.text_area("Apne notes yaha paste karo", height=200)
+
+if st.button("Quiz banao"):
+    if notes.strip() == "":
+        st.warning("Pehle notes paste karo.")
     else:
-        st.warning("Ye topics dobara padho:")
-        for topic in weak:
-            st.write(f"- {topic} (galat: {weak[topic]})")
+        with st.spinner("Quiz ban raha hai..."):
+            quiz = make_quiz(notes)
+        if quiz is None:
+            st.error("AI abhi busy hai, thodi der baad try karo.")
+        else:
+            for key in list(st.session_state.keys()):
+                if key.startswith("ans_"):
+                    del st.session_state[key]
+            st.session_state["quiz"] = quiz
+
+if "quiz" in st.session_state:
+    questions = st.session_state["quiz"]
+
+    st.subheader("Quiz")
+    for i, q in enumerate(questions):
+        st.radio(q["question"], q["options"], index=None, key=f"ans_{i}")
+
+    if st.button("Submit"):
+        score = 0
+        weak = {}
+
+        for i, q in enumerate(questions):
+            user_answer = st.session_state[f"ans_{i}"]
+            if user_answer == q["answer"]:
+                score = score + 1
+            else:
+                weak[q["topic"]] = weak.get(q["topic"], 0) + 1
+                st.error(f"Sawal {i + 1} galat. Sahi jawab: {q['answer']}")
+                st.info(q["explain"])
+
+        st.subheader(f"Tumhara score: {score} / {len(questions)}")
+
+        if len(weak) == 0:
+            st.success("Shabaash! Koi weak topic nahi.")
+        else:
+            st.warning("Ye topics dobara padho:")
+            for topic in weak:
+                st.write(f"- {topic} (galat: {weak[topic]})")
