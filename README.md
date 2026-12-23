@@ -33,6 +33,12 @@ An AI study companion that turns your notes into a quiz, finds your weak topics,
 4. Start the app:
 
        streamlit run app.py
+## Known limitations
+
+- Works only with text PDFs, not scanned or handwritten notes
+- Reads only the first 10 pages or 8,000 characters
+- Progress is shared by all visitors and can reset when the server restarts
+- AI-generated questions can sometimes be wrong
 
 ## Status
 
