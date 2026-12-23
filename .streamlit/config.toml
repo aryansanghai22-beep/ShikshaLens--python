@@ -1,0 +1,8 @@
+[server]
+maxUploadSize = 5
+enableXsrfProtection = true
+enableCORS = true
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"

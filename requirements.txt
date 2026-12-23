@@ -1,5 +1,5 @@
-streamlit
-google-genai
-python-dotenv
-pypdf
-pandas
+streamlit==1.69.0
+google-genai==3.12.0
+python-dotenv==1.2.4
+pypdf==7.4.2
+pandas==3.1.2

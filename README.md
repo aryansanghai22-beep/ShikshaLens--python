@@ -37,11 +37,11 @@ An AI study companion that turns your notes into a quiz, finds your weak topics,
 
 - Works only with text PDFs, not scanned or handwritten notes
 - Reads only the first 10 pages or 8,000 characters
-- Progress is shared by all visitors and can reset when the server restarts
+- Progress is kept only for the current browser session
 - AI-generated questions can sometimes be wrong
 
 ## Status
 
 Built as a solo project by Aryan (B.Tech CSE, AI & DS). Live demo: https://shikshalens--aryan.streamlit.app/
 
-https://youtube.com/shorts/rt1FmcTqasg
+Demo video: https://youtube.com/shorts/rt1FmcTqasg
