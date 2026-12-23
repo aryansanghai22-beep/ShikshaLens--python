@@ -36,4 +36,4 @@ An AI study companion that turns your notes into a quiz, finds your weak topics,
 
 ## Status
 
-Built as a solo project by Aryan (B.Tech CSE, AI & DS). Live demo link: Live demo: https://shikshalens-aryan.streamlit.app
+Built as a solo project by Aryan (B.Tech CSE, AI & DS). Live demo: https://shikshalens--aryan.streamlit.app/
